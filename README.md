@@ -1,11 +1,14 @@
 # Talking Data: Comparing Favorites (Data Science Project)
 
-Demo-->
-
-![Screenshot of the Talking Data visualizations](screenshot.png)
+Demo ---> ![Open In Colab](https://colab.research.google.com/drive/1hC1L7ePIYZKbmzkK488IU9vGm17gg5pI?usp=sharing)
+<img width="621" height="536" alt="Screenshot2026-12-027 01 07PM" src="https://github.com/user-attachments/assets/60206abb-aaef-4f8e-b62b-7aa88914f000" />
 
 ### Overview
 In this Python data science project, I analyzed a real-world Rotten Tomatoes movie dataset using **pandas** and **matplotlib** to see how my favorite movie stacks up against other films in its genre. By filtering data, calculating summary statistics, and plotting distributions and correlations, I uncovered insights about critic ratings, audience scores, and release trends.
+
+### How to Run the Demo
+- **Google Colab (no setup required):** Click the **Open In Colab** badge above, then select **Runtime → Run all**. (Make sure `rotten_tomatoes_movies.csv` is uploaded to the Colab session files or set via its GitHub raw URL in the first code cell.)
+- **Locally with Python:** Install `pandas` and `matplotlib`, then run `python main_2.py` in the project directory containing `rotten_tomatoes_movies.csv`.
 
 ### Project Requirements & Features
 This project includes:
