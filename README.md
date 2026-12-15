@@ -1,10 +1,8 @@
 # Talking Data: Comparing Favorites (Data Science Project)
 
-Demo ---> https://github.com/Nihu-Wihu/Talking-Data/archive/refs/heads/main.zip
-
 <img width="621" height="536" alt="Screenshot2026-12-027 01 07PM" src="https://github.com/user-attachments/assets/60206abb-aaef-4f8e-b62b-7aa88914f000" />
 
-**Demo (.zip):** https://github.com
+**Demo (.zip):** https://github.com/Nihu-Wihu/Talking-Data/archive/refs/heads/main.zip
 
 ### How to Run the Demo
 1. Download and unzip the project using the **Demo** link above.
