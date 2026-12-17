@@ -2,16 +2,7 @@
 
 <img width="621" height="536" alt="Screenshot2026-12-027 01 07PM" src="https://github.com/user-attachments/assets/60206abb-aaef-4f8e-b62b-7aa88914f000" />
 
-**Demo (.zip):** https://github.com/Nihu-Wihu/Talking-Data/archive/refs/heads/main.zip
-
-### How to Run the Demo
-1. Download and unzip the project using the **Demo** link above.
-2. Open a terminal inside the unzipped `Talking-Data-main` folder.
-3. Install the required libraries and run the script:
-   ```bash
-   pip install -r requirements.txt
-   python main.py
-   ```
+**Demo:** https://nihu-wihu.github.io/Talking-Data/
 
 ### Overview
 In this Python data science project, I analyzed a real-world Rotten Tomatoes movie dataset using **pandas** and **matplotlib** to see how my favorite movie stacks up against other films in its genre. By filtering data, calculating summary statistics, and plotting distributions and correlations, I uncovered insights about critic ratings, audience scores, and release trends.
