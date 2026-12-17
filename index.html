@@ -31,16 +31,33 @@
       white-space: pre-wrap;
       line-height: 1.5;
       font-size: 14px;
-      cursor: text;
+    }
+    #controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
     #in {
-      width: 100%;
+      flex: 1;
       border: none;
       outline: none;
       font: inherit;
       color: #0969da;
       background: transparent;
-      margin-top: 8px;
+    }
+    #next-btn {
+      background-color: #ffffff;
+      color: #222222;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #next-btn:hover {
+      background-color: #f4f6f8;
     }
     .divider-bar {
       width: 100%;
@@ -64,8 +81,11 @@
 <body>
   <div class="container">
     <div id="console-box">
-      <div id="log"></div>
-      <input id="in" placeholder="Click here and press Enter to continue..." autofocus />
+      <div id="log">Loading dataset...</div>
+      <div id="controls" style="display:none;">
+        <input id="in" placeholder="Press Enter to continue..." autofocus />
+        <button id="next-btn" type="button">Continue ↵</button>
+      </div>
     </div>
     <div class="divider-bar"></div>
     <div id="charts-section"></div>
@@ -73,7 +93,9 @@
 
   <script>
     const log = document.getElementById("log");
+    const controls = document.getElementById("controls");
     const input = document.getElementById("in");
+    const nextBtn = document.getElementById("next-btn");
     const charts = document.getElementById("charts-section");
 
     const favMovie = "The Wild Robot";
@@ -81,11 +103,6 @@
     let allMovies = [];
     let favMovieData = [];
     let recentAnimation = [];
-
-    // Keep focus on the input when clicking anywhere in the text box
-    document.getElementById("console-box").addEventListener("click", () => {
-      if (document.body.contains(input)) input.focus();
-    });
 
     function say(text = "") {
       log.textContent += text + "\n";
@@ -103,7 +120,9 @@
           else if (ch === "," && !inQuotes) {
             cols.push(cur);
             cur = "";
-          } else cur += ch;
+          } else {
+            cur += ch;
+          }
         }
         cols.push(cur);
         if (cols.length >= 5) {
@@ -277,37 +296,30 @@
       charts.appendChild(canvas);
     }
 
-    fetch("./rotten_tomatoes_movies.csv")
-      .then(res => {
-        if (!res.ok) throw new Error("Could not find rotten_tomatoes_movies.csv");
-        return res.text();
-      })
-      .then(text => {
-        allMovies = parseCSV(text);
-        favMovieData = allMovies.filter(m => m.movie_title === favMovie);
-        recentAnimation = allMovies.filter(m => m.genres.includes("Animation") && m.year_released > 2015);
-
-        say("My favorite movie is " + favMovie);
-        say("\nThe data for my favorite movie is:\n");
-        if (favMovieData.length === 0) {
-          say("Empty DataFrame\nColumns: [movie_title, year_released, critic_rating, audience_rating, genres]\nIndex: []");
-        } else {
-          favMovieData.forEach(m => say(`${m.movie_title} (${m.year_released}) | Critic: ${m.critic_rating} | Audience: ${m.audience_rating} | ${m.genres}`));
-        }
-        say("\n\nWe will be comparing " + favMovie + " to other movies under the genre Animation released after 2015 in the data set.\n");
-        say("There are " + recentAnimation.length + " movies under the category Animation released after 2015.");
-        say("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
-        say("Press enter to see more information about how " + favMovie + " compares to other movies in this genre.");
-      })
-      .catch(err => {
-        say("Error: " + err.message);
-      });
-
-    input.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
+    function advanceStep() {
+      if (step >= 3 || allMovies.length === 0) return;
       input.value = "";
 
       if (step === 0) {
         const ratings = recentAnimation.map(m => m.audience_rating).sort((a, b) => a - b);
         const min = ratings[0];
         const max = ratings[ratings.length - 1];
+        const mean = ratings.reduce((s, v) => s + v, 0) / ratings.length;
+        const mid = Math.floor(ratings.length / 2);
+        const median = ratings.length % 2 ? ratings[mid] : (ratings[mid - 1] + ratings[mid]) / 2;
+
+        say("\nThe min audience rating of the data set is: " + min);
+        say(favMovie + " is rated " + (98 - min) + " points higher than the lowest rated movie.\n");
+
+        say("The max audience rating of the data set is: " + max);
+        say(favMovie + " is rated " + (max - 98) + " points lower than the highest rated movie.\n");
+
+        say("The mean audience rating of the data set is: " + mean.toFixed(6));
+        say(favMovie + " is higher than the mean movie rating.");
+
+        say("The median audience rating of the data set is: " + median.toFixed(1));
+        say(favMovie + " is higher than the median movie rating.");
+
+        say("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
+        say("Press enter to see data visualizations.");
+        step = 1;
