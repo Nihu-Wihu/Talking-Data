@@ -27,110 +27,119 @@
       border: 1px solid #d0d7de;
       border-radius: 6px;
     }
+    /* Hide PyScript's yellow warning banner for DeprecationWarning */
+    .py-warning {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
   <h1>Talking Data: Comparing Favorites</h1>
-  <p>Loading Python environment and dataset...</p>
+  <p id="status">Loading Python environment and dataset...</p>
   <div id="output"></div>
   <div id="plots"></div>
 
   <script type="py" config='{"packages":["pandas","matplotlib"], "files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv"}}'>
     import warnings
-    warnings.filterwarnings("ignore", category=DeprecationWarning)
+    warnings.simplefilter("ignore")
 
+    import traceback
     import pandas as pd
     import matplotlib.pyplot as plt
-    from pyscript import display
+    from pyscript import display, document
 
-    pd.set_option('display.max_columns', None)
-    pd.set_option('max_colwidth', None)
+    status_el = document.getElementById("status")
 
-    output_lines = []
-    def log(text=""):
-        output_lines.append(str(text))
+    try:
+        pd.set_option('display.max_columns', None)
+        pd.set_option('max_colwidth', None)
 
-    # Part 2: Setting up the program
-    movieData = pd.read_csv('./rotten_tomatoes_movies.csv')
-    favMovie = "The Wild Robot"
-    log("My favorite movie is " + favMovie)
+        output_lines = []
+        def log(text=""):
+            output_lines.append(str(text))
 
-    # Part 4: Filter data
-    log("\nThe data for my favorite movie is:\n")
-    favMovieBooleanList = movieData["movie_title"] == favMovie
-    favMovieData = movieData.loc[favMovieBooleanList]
-    log(favMovieData)
+        # Part 2: Setting up the program
+        movieData = pd.read_csv('./rotten_tomatoes_movies.csv')
+        favMovie = "The Wild Robot"
+        log("My favorite movie is " + favMovie)
 
-    log("\n\n")
+        # Part 4: Filter data
+        log("\nThe data for my favorite movie is:\n")
+        favMovieBooleanList = movieData["movie_title"] == favMovie
+        favMovieData = movieData.loc[favMovieBooleanList]
+        log(favMovieData)
 
-    # Extension 2: Filtering by both Animation genre and release year after 2015
-    recentAnimationBooleanList = (movieData["genres"].str.contains("Animation")) & (movieData["year_released"] > 2015)
-    recentAnimationData = movieData.loc[recentAnimationBooleanList]
+        log("\n\n")
 
-    numOfMovies = recentAnimationData.shape[0]
+        # Extension 2: Filtering by both Animation genre and release year after 2015
+        recentAnimationBooleanList = (movieData["genres"].str.contains("Animation", na=False)) & (movieData["year_released"] > 2015)
+        recentAnimationData = movieData.loc[recentAnimationBooleanList]
 
-    log("We will be comparing " + favMovie +
-        " to other movies under the genre Animation released after 2015 in the data set.\n")
-    log("There are " + str(numOfMovies) + " movies under the category Animation released after 2015.")
-    log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+        numOfMovies = recentAnimationData.shape[0]
 
-    # Part 5: Describe data
-    # min
-    min_val = recentAnimationData["audience_rating"].min()
-    log("The min audience rating of the data set is: " + str(min_val))
-    log(favMovie + " is rated " + str(98 - min_val) + " points higher than the lowest rated movie.\n")
+        log("We will be comparing " + favMovie +
+            " to other movies under the genre Animation released after 2015 in the data set.\n")
+        log("There are " + str(numOfMovies) + " movies under the category Animation released after 2015.")
+        log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
 
-    # max
-    max_val = recentAnimationData["audience_rating"].max()
-    log("The max audience rating of the data set is: " + str(max_val))
-    log(favMovie + " is rated " + str(max_val - 98) + " points lower than the highest rated movie.\n")
+        # Part 5: Describe data
+        min_val = recentAnimationData["audience_rating"].min()
+        log("The min audience rating of the data set is: " + str(min_val))
+        log(favMovie + " is rated " + str(98 - min_val) + " points higher than the lowest rated movie.\n")
 
-    # mean
-    mean_val = recentAnimationData["audience_rating"].mean()
-    log("The mean audience rating of the data set is: " + str(mean_val))
-    log(favMovie + " is higher than the mean movie rating.\n")
+        max_val = recentAnimationData["audience_rating"].max()
+        log("The max audience rating of the data set is: " + str(max_val))
+        log(favMovie + " is rated " + str(max_val - 98) + " points lower than the highest rated movie.\n")
 
-    # median
-    median_val = recentAnimationData["audience_rating"].median()
-    log("The median audience rating of the data set is: " + str(median_val))
-    log(favMovie + " is higher than the median movie rating.")
-    log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+        mean_val = recentAnimationData["audience_rating"].mean()
+        log("The mean audience rating of the data set is: " + str(mean_val))
+        log(favMovie + " is higher than the mean movie rating.\n")
 
-    # Part 6: Interpretations
-    log("According to the histogram, most modern animation movies released after 2015 cluster toward the upper half of audience ratings, showing generally positive audience reception.\n")
-    log("According to the scatter plot, there is a clear positive correlation between audience and critic ratings for animation movies released after 2015, meaning that highly rated movies by one group tend to be highly rated by the other. My favorite movie sits near the top-right corner, following the positive trend with both high critic and audience ratings.")
+        median_val = recentAnimationData["audience_rating"].median()
+        log("The median audience rating of the data set is: " + str(median_val))
+        log(favMovie + " is higher than the median movie rating.")
+        log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
 
-    # Extension 3
-    log("\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
-    log("Data for 3 favorite movies in the spreadsheet (for Dear Data visualization):\n")
-    threeMoviesBooleanList = movieData["movie_title"].isin(["Coco", "Inside Out", "Toy Story"])
-    threeMoviesData = movieData.loc[threeMoviesBooleanList]
-    log(threeMoviesData[["movie_title", "year_released", "genres", "critic_rating", "audience_rating"]])
-    log("\nThank you for reading through my data analysis!")
+        # Part 6: Interpretations
+        log("According to the histogram, most modern animation movies released after 2015 cluster toward the upper half of audience ratings, showing generally positive audience reception.\n")
+        log("According to the scatter plot, there is a clear positive correlation between audience and critic ratings for animation movies released after 2015, meaning that highly rated movies by one group tend to be highly rated by the other. My favorite movie sits near the top-right corner, following the positive trend with both high critic and audience ratings.")
 
-    display("\n".join(output_lines), target="output", append=False)
+        # Extension 3
+        log("\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+        log("Data for 3 favorite movies in the spreadsheet (for Dear Data visualization):\n")
+        threeMoviesBooleanList = movieData["movie_title"].isin(["Coco", "Inside Out", "Toy Story"])
+        threeMoviesData = movieData.loc[threeMoviesBooleanList]
+        log(threeMoviesData[["movie_title", "year_released", "genres", "critic_rating", "audience_rating"]])
+        log("\nThank you for reading through my data analysis!")
 
-    # Create histogram
-    fig1, ax1 = plt.subplots()
-    ax1.hist(recentAnimationData["audience_rating"], range=(0, 100), bins=20)
-    ax1.grid(True)
-    ax1.set_title("Distribution of Audience Ratings for Animation Movies (After 2015)")
-    ax1.set_xlabel("Audience Rating (%)")
-    ax1.set_ylabel("Frequency")
-    display(fig1, target="plots")
+        display("\n".join(output_lines), target="output", append=False)
 
-    # Create scatterplot
-    fig2, ax2 = plt.subplots()
-    ax2.scatter(recentAnimationData["audience_rating"], recentAnimationData["critic_rating"], label="Animation Movies (After 2015)")
-    ax2.scatter(data=favMovieData, x="audience_rating", y="critic_rating", label=favMovie)
-    ax2.grid(True)
-    ax2.set_title("Correlation: Critic vs. Audience Ratings (Animation After 2015)")
-    ax2.set_xlabel("Audience Rating (%)")
-    ax2.set_ylabel("Critic Rating (%)")
-    ax2.set_xlim(0, 100)
-    ax2.set_ylim(0, 100)
-    ax2.legend()
-    display(fig2, target="plots")
+        # Create histogram
+        fig1, ax1 = plt.subplots()
+        ax1.hist(recentAnimationData["audience_rating"], range=(0, 100), bins=20)
+        ax1.grid(True)
+        ax1.set_title("Distribution of Audience Ratings for Animation Movies (After 2015)")
+        ax1.set_xlabel("Audience Rating (%)")
+        ax1.set_ylabel("Frequency")
+        display(fig1, target="plots")
+
+        # Create scatterplot
+        fig2, ax2 = plt.subplots()
+        ax2.scatter(recentAnimationData["audience_rating"], recentAnimationData["critic_rating"], label="Animation Movies (After 2015)")
+        ax2.scatter(data=favMovieData, x="audience_rating", y="critic_rating", label=favMovie)
+        ax2.grid(True)
+        ax2.set_title("Correlation: Critic vs. Audience Ratings (Animation After 2015)")
+        ax2.set_xlabel("Audience Rating (%)")
+        ax2.set_ylabel("Critic Rating (%)")
+        ax2.set_xlim(0, 100)
+        ax2.set_ylim(0, 100)
+        ax2.legend()
+        display(fig2, target="plots")
+
+        status_el.innerText = "Analysis complete!"
+    except Exception:
+        status_el.innerText = "Something went wrong:"
+        display(traceback.format_exc(), target="output", append=False)
   </script>
 </body>
 </html>
