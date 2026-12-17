@@ -1,325 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
   <title>Talking Data: Comparing Favorites</title>
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: #f4f6f8;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 40px 20px;
-      font-family: "Courier New", Courier, monospace;
-      color: #222222;
-    }
-    .container {
-      width: 100%;
-      max-width: 760px;
-      background-color: #ffffff;
-      border: 1px solid #d0d7de;
-      border-radius: 10px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-      overflow: hidden;
-    }
-    #console-box {
-      padding: 24px;
-      white-space: pre-wrap;
-      line-height: 1.5;
-      font-size: 14px;
-    }
-    #controls {
-      margin-top: 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    #in {
-      flex: 1;
-      border: none;
-      outline: none;
-      font: inherit;
-      color: #0969da;
-      background: transparent;
-    }
-    #next-btn {
-      background-color: #ffffff;
-      color: #222222;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-family: inherit;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    #next-btn:hover {
-      background-color: #f4f6f8;
-    }
-    .divider-bar {
-      width: 100%;
-      height: 6px;
-      background-color: #7ad7a1;
-    }
-    #charts-section {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      background-color: #ffffff;
-    }
-    canvas {
-      max-width: 100%;
-      height: auto;
-    }
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    #output { white-space: pre-wrap; background: #f6f8fa; padding: 1rem; border-radius: 8px; }
+    #plots img { max-width: 100%; margin-top: 1rem; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div id="console-box">
-      <div id="log">Loading dataset...</div>
-      <div id="controls" style="display:none;">
-        <input id="in" placeholder="Press Enter to continue..." autofocus />
-        <button id="next-btn" type="button">Continue ↵</button>
-      </div>
-    </div>
-    <div class="divider-bar"></div>
-    <div id="charts-section"></div>
-  </div>
+  <h1>Talking Data: Comparing Favorites</h1>
+  <p>Loading Python environment and dataset...</p>
+  <div id="output"></div>
+  <div id="plots"></div>
 
-  <script>
-    const log = document.getElementById("log");
-    const controls = document.getElementById("controls");
-    const input = document.getElementById("in");
-    const nextBtn = document.getElementById("next-btn");
-    const charts = document.getElementById("charts-section");
+  <script type="py" config='{"packages":["pandas","matplotlib"], "files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv"}}'>
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    from pyscript import display
 
-    const favMovie = "The Wild Robot";
-    let step = 0;
-    let allMovies = [];
-    let favMovieData = [];
-    let recentAnimation = [];
+    pd.set_option('display.max_columns', None)
+    pd.set_option('max_colwidth', None)
 
-    function say(text = "") {
-      log.textContent += text + "\n";
-    }
+    output_lines = []
+    def log(text=""):
+        output_lines.append(str(text))
 
-    function parseCSV(text) {
-      const lines = text.trim().split(/\r?\n/);
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = [];
-        let cur = "";
-        let inQuotes = false;
-        for (const ch of lines[i]) {
-          if (ch === '"') inQuotes = !inQuotes;
-          else if (ch === "," && !inQuotes) {
-            cols.push(cur);
-            cur = "";
-          } else {
-            cur += ch;
-          }
-        }
-        cols.push(cur);
-        if (cols.length >= 5) {
-          rows.push({
-            movie_title: cols[0],
-            year_released: Number(cols[1]),
-            critic_rating: Number(cols[2]),
-            audience_rating: Number(cols[3]),
-            genres: cols[4]
-          });
-        }
-      }
-      return rows;
-    }
+    movieData = pd.read_csv('./rotten_tomatoes_movies.csv')
+    favMovie = "The Wild Robot"
+    log("My favorite movie is " + favMovie)
 
-    function drawHistogram(ratings) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 420;
-      const ctx = canvas.getContext("2d");
+    log("\nThe data for my favorite movie is:\n")
+    favMovieData = movieData.loc[movieData["movie_title"] == favMovie]
+    log(favMovieData)
 
-      const pad = { top: 45, right: 30, bottom: 55, left: 60 };
-      const w = canvas.width - pad.left - pad.right;
-      const h = canvas.height - pad.top - pad.bottom;
+    recentAnimationData = movieData.loc[
+        (movieData["genres"].str.contains("Animation")) & (movieData["year_released"] > 2015)
+    ]
+    numOfMovies = recentAnimationData.shape[0]
+    log(f"\nWe will be comparing {favMovie} to other movies under the genre Animation released after 2015.")
+    log(f"There are {numOfMovies} movies under the category Animation released after 2015.\n")
 
-      const bins = new Array(20).fill(0);
-      ratings.forEach(r => {
-        const idx = Math.min(19, Math.floor(r / 5));
-        bins[idx]++;
-      });
-      const maxCount = Math.max(...bins, 1);
-      const yMax = Math.ceil(maxCount / 2) * 2;
+    min_val = recentAnimationData["audience_rating"].min()
+    max_val = recentAnimationData["audience_rating"].max()
+    mean_val = recentAnimationData["audience_rating"].mean()
+    median_val = recentAnimationData["audience_rating"].median()
 
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    log(f"The min audience rating is: {min_val} ({favMovie} is {98 - min_val} points higher)")
+    log(f"The max audience rating is: {max_val} ({favMovie} is {max_val - 98} points lower)")
+    log(f"The mean audience rating is: {mean_val:.2f}")
+    log(f"The median audience rating is: {median_val}")
 
-      ctx.strokeStyle = "#d1d5db";
-      ctx.lineWidth = 1;
-      ctx.font = "12px sans-serif";
-      ctx.fillStyle = "#222222";
-      ctx.textAlign = "right";
+    display("\n".join(output_lines), target="output", append=False)
 
-      for (let y = 0; y <= yMax; y += 2) {
-        const py = pad.top + h - (y / yMax) * h;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, py);
-        ctx.lineTo(pad.left + w, py);
-        ctx.stroke();
-        ctx.fillText(y, pad.left - 8, py + 4);
-      }
+    # Histogram
+    fig1, ax1 = plt.subplots()
+    ax1.hist(recentAnimationData["audience_rating"], range=(0, 100), bins=20)
+    ax1.grid(True)
+    ax1.set_title("Distribution of Audience Ratings for Animation Movies (After 2015)")
+    ax1.set_xlabel("Audience Rating (%)")
+    ax1.set_ylabel("Frequency")
+    display(fig1, target="plots")
 
-      ctx.textAlign = "center";
-      for (let x = 0; x <= 100; x += 20) {
-        const px = pad.left + (x / 100) * w;
-        ctx.beginPath();
-        ctx.moveTo(px, pad.top);
-        ctx.lineTo(px, pad.top + h);
-        ctx.stroke();
-        ctx.fillText(x, px, pad.top + h + 20);
-      }
-
-      const barW = w / 20;
-      ctx.fillStyle = "#1f77b4";
-      bins.forEach((count, i) => {
-        const barH = (count / yMax) * h;
-        ctx.fillRect(pad.left + i * barW, pad.top + h - barH, barW - 1, barH);
-      });
-
-      ctx.strokeStyle = "#222222";
-      ctx.strokeRect(pad.left, pad.top, w, h);
-
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText("Distribution of Audience Ratings for Animation Movies (After 2015)", canvas.width / 2, 24);
-      ctx.font = "13px sans-serif";
-      ctx.fillText("Audience Rating (%)", pad.left + w / 2, canvas.height - 12);
-
-      ctx.save();
-      ctx.translate(18, pad.top + h / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText("Frequency", 0, 0);
-      ctx.restore();
-
-      charts.appendChild(canvas);
-    }
-
-    function drawScatter(movies, favs) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 420;
-      const ctx = canvas.getContext("2d");
-
-      const pad = { top: 45, right: 30, bottom: 55, left: 60 };
-      const w = canvas.width - pad.left - pad.right;
-      const h = canvas.height - pad.top - pad.bottom;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.strokeStyle = "#d1d5db";
-      ctx.lineWidth = 1;
-      ctx.font = "12px sans-serif";
-      ctx.fillStyle = "#222222";
-
-      for (let v = 0; v <= 100; v += 20) {
-        const py = pad.top + h - (v / 100) * h;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, py);
-        ctx.lineTo(pad.left + w, py);
-        ctx.stroke();
-        ctx.textAlign = "right";
-        ctx.fillText(v, pad.left - 8, py + 4);
-
-        const px = pad.left + (v / 100) * w;
-        ctx.beginPath();
-        ctx.moveTo(px, pad.top);
-        ctx.lineTo(px, pad.top + h);
-        ctx.stroke();
-        ctx.textAlign = "center";
-        ctx.fillText(v, px, pad.top + h + 20);
-      }
-
-      ctx.fillStyle = "#1f77b4";
-      movies.forEach(m => {
-        const px = pad.left + (m.audience_rating / 100) * w;
-        const py = pad.top + h - (m.critic_rating / 100) * h;
-        ctx.beginPath();
-        ctx.arc(px, py, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.fillStyle = "#ff7f0e";
-      favs.forEach(m => {
-        const px = pad.left + (m.audience_rating / 100) * w;
-        const py = pad.top + h - (m.critic_rating / 100) * h;
-        ctx.beginPath();
-        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.strokeStyle = "#222222";
-      ctx.strokeRect(pad.left, pad.top, w, h);
-
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.strokeStyle = "#cccccc";
-      ctx.fillRect(pad.left + 10, pad.top + 10, 235, 48);
-      ctx.strokeRect(pad.left + 10, pad.top + 10, 235, 48);
-
-      ctx.fillStyle = "#1f77b4";
-      ctx.beginPath(); ctx.arc(pad.left + 24, pad.top + 26, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ff7f0e";
-      ctx.beginPath(); ctx.arc(pad.left + 24, pad.top + 44, 4, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = "#222222";
-      ctx.textAlign = "left";
-      ctx.font = "12px sans-serif";
-      ctx.fillText("Animation Movies (After 2015)", pad.left + 36, pad.top + 30);
-      ctx.fillText(favMovie, pad.left + 36, pad.top + 48);
-
-      ctx.textAlign = "center";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText("Correlation: Critic vs. Audience Ratings (Animation After 2015)", canvas.width / 2, 24);
-      ctx.font = "13px sans-serif";
-      ctx.fillText("Audience Rating (%)", pad.left + w / 2, canvas.height - 12);
-
-      ctx.save();
-      ctx.translate(18, pad.top + h / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText("Critic Rating (%)", 0, 0);
-      ctx.restore();
-
-      charts.appendChild(canvas);
-    }
-
-    function advanceStep() {
-      if (step >= 3 || allMovies.length === 0) return;
-      input.value = "";
-
-      if (step === 0) {
-        const ratings = recentAnimation.map(m => m.audience_rating).sort((a, b) => a - b);
-        const min = ratings[0];
-        const max = ratings[ratings.length - 1];
-        const mean = ratings.reduce((s, v) => s + v, 0) / ratings.length;
-        const mid = Math.floor(ratings.length / 2);
-        const median = ratings.length % 2 ? ratings[mid] : (ratings[mid - 1] + ratings[mid]) / 2;
-
-        say("\nThe min audience rating of the data set is: " + min);
-        say(favMovie + " is rated " + (98 - min) + " points higher than the lowest rated movie.\n");
-
-        say("The max audience rating of the data set is: " + max);
-        say(favMovie + " is rated " + (max - 98) + " points lower than the highest rated movie.\n");
-
-        say("The mean audience rating of the data set is: " + mean.toFixed(6));
-        say(favMovie + " is higher than the mean movie rating.");
-
-        say("The median audience rating of the data set is: " + median.toFixed(1));
-        say(favMovie + " is higher than the median movie rating.");
-
-        say("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
-        say("Press enter to see data visualizations.");
-        step = 1;
+    # Scatter plot
+    fig2, ax2 = plt.subplots()
+    ax2.scatter(recentAnimationData["audience_rating"], recentAnimationData["critic_rating"], label="Animation Movies (After 2015)")
+    ax2.scatter(data=favMovieData, x="audience_rating", y="critic_rating", label=favMovie)
+    ax2.grid(True)
+    ax2.set_title("Correlation: Critic vs. Audience Ratings (Animation After 2015)")
+    ax2.set_xlabel("Audience Rating (%)")
+    ax2.set_ylabel("Critic Rating (%)")
+    ax2.set_xlim(0, 100)
+    ax2.set_ylim(0, 100)
+    ax2.legend()
+    display(fig2, target="plots")
+  </script>
+</body>
+</html>
