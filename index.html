@@ -7,11 +7,7 @@
     <link rel="stylesheet" href="https://pyscript.net">
     <script type="module" src="https://pyscript.net"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: "Courier New", Courier, monospace;
             background-color: #ffffff;
@@ -24,26 +20,30 @@
             padding: 12px 20px;
             background-color: #f4f6f8;
             color: #333333;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: sans-serif;
             font-size: 14px;
             border-bottom: 1px solid #e0e0e0;
         }
-        /* Top white console area */
-        #terminal-box {
-            background-color: #ffffff;
+        #console {
             padding: 20px 24px;
-            width: 100%;
-            overflow-x: auto;
+            white-space: pre-wrap;
+            line-height: 1.5;
+            font-size: 14px;
         }
-        /* Force PyScript terminal to have a white background and dark text */
-        #terminal-box py-terminal,
-        #terminal-box .xterm,
-        #terminal-box .xterm-viewport,
-        #terminal-box .xterm-screen {
-            background-color: #ffffff !important;
-            color: #222222 !important;
+        #prompt-area {
+            padding: 0 24px 20px 24px;
+            display: none;
         }
-        /* Mint green divider bar matching your screenshot */
+        #enter-btn {
+            background-color: #ffffff;
+            color: #222222;
+            border: 1px solid #222222;
+            padding: 6px 14px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #enter-btn:hover { background-color: #f0f0f0; }
         .divider-bar {
             width: 100%;
             height: 8px;
@@ -59,56 +59,85 @@
             background-color: #4f5d55;
             border-radius: 2px;
         }
-        /* Bottom white chart area */
         #charts-section {
-            background-color: #ffffff;
             padding: 24px;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 28px;
-            flex: 1;
         }
-        #charts-section img {
-            max-width: 100%;
-            height: auto;
-        }
+        #charts-section img { max-width: 100%; height: auto; }
     </style>
 </head>
 <body>
     <div id="status">Loading Python, pandas, and matplotlib (takes ~5–10 seconds)...</div>
     
-    <!-- Top Console Output -->
-    <div id="terminal-box">
-        <script type="py" config='{"packages":["pandas","matplotlib"],"files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv","./main.py":"./main.py"}}' terminal worker>
-import matplotlib
-matplotlib.use("agg")
-import matplotlib.pyplot as plt
-from pyscript import display, window
-
-# Hide loading banner once Python starts
-window.document.getElementById("status").style.display = "none"
-
-# Redirect plt.show() so charts appear below the green bar
-def browser_show():
-    fig = plt.gcf()
-    display(fig, target="charts-section")
-    plt.close(fig)
-
-plt.show = browser_show
-
-# Run your main.py script
-with open("main.py", "r") as f:
-    exec(f.read())
-        </script>
+    <div id="console"></div>
+    <div id="prompt-area">
+        <button id="enter-btn">Press Enter to continue ↵</button>
     </div>
 
-    <!-- Mint Green Divider Bar -->
     <div class="divider-bar">
         <div class="divider-handle"></div>
     </div>
 
-    <!-- Bottom Charts Output -->
     <div id="charts-section"></div>
+
+    <script type="py" config='{"packages":["pandas","matplotlib"],"files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv","./main.py":"./main.py"}}'>
+import asyncio
+import builtins
+import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+from pyscript import display, window
+from pyodide.ffi import create_proxy
+
+console = window.document.getElementById("console")
+prompt_area = window.document.getElementById("prompt-area")
+enter_btn = window.document.getElementById("enter-btn")
+
+def custom_print(*args, sep=" ", end="\n", **kwargs):
+    console.innerText += sep.join(str(a) for a in args) + end
+
+async def custom_input(prompt=""):
+    if prompt:
+        custom_print(prompt, end="")
+    prompt_area.style.display = "block"
+    future = asyncio.Future()
+    def on_click(event):
+        if not future.done():
+            future.set_result("")
+    def on_key(event):
+        if event.key == "Enter" and not future.done():
+            future.set_result("")
+    click_proxy = create_proxy(on_click)
+    key_proxy = create_proxy(on_key)
+    enter_btn.addEventListener("click", click_proxy)
+    window.document.addEventListener("keydown", key_proxy)
+    await future
+    enter_btn.removeEventListener("click", click_proxy)
+    window.document.removeEventListener("keydown", key_proxy)
+    prompt_area.style.display = "none"
+    custom_print("")
+    return ""
+
+def custom_show():
+    fig = plt.gcf()
+    display(fig, target="charts-section")
+    plt.close(fig)
+
+builtins.print = custom_print
+plt.show = custom_show
+
+async def run():
+    window.document.getElementById("status").style.display = "none"
+    with open("main.py", "r") as f:
+        code = f.read().replace("input(", "await custom_input(")
+    indented = "\n".join("    " + line for line in code.splitlines())
+    exec(f"async def __main():\n{indented}", globals())
+    await __main()
+
+asyncio.ensure_future(run())
+    </script>
 </body>
 </html>
