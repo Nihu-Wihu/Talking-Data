@@ -38,13 +38,23 @@
   <p id="status">Loading Python environment and dataset...</p>
   <div id="output"></div>
   <div id="plots"></div>
-
+  
   <script type="py" config='{"packages":["pandas","matplotlib"], "files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv"}}'>
+    import io
+    import sys
     import warnings
+    import traceback
+
+    # Temporarily silence stderr just during pandas import
+    _real_stderr = sys.stderr
+    sys.stderr = io.StringIO()
     warnings.simplefilter("ignore")
 
-    import traceback
     import pandas as pd
+
+    # Restore stderr afterward so real errors still show up
+    sys.stderr = _real_stderr
+
     import matplotlib.pyplot as plt
     from pyscript import display, document
 
