@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talking Data: Comparing Favorites</title>
+    <link rel="stylesheet" href="https://pyscript.net">
+    <script type="module" src="https://pyscript.net"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: "Courier New", Courier, monospace;
+            background-color: #ffffff;
+            color: #222222;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        #status {
+            padding: 12px 20px;
+            background-color: #f4f6f8;
+            color: #333333;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        /* Top white console area */
+        #terminal-box {
+            background-color: #ffffff;
+            padding: 20px 24px;
+            width: 100%;
+            overflow-x: auto;
+        }
+        /* Force PyScript terminal to have a white background and dark text */
+        #terminal-box py-terminal,
+        #terminal-box .xterm,
+        #terminal-box .xterm-viewport,
+        #terminal-box .xterm-screen {
+            background-color: #ffffff !important;
+            color: #222222 !important;
+        }
+        /* Mint green divider bar matching your screenshot */
+        .divider-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #7ad7a1;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-right: 12%;
+        }
+        .divider-handle {
+            width: 140px;
+            height: 4px;
+            background-color: #4f5d55;
+            border-radius: 2px;
+        }
+        /* Bottom white chart area */
+        #charts-section {
+            background-color: #ffffff;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            flex: 1;
+        }
+        #charts-section img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <div id="status">Loading Python, pandas, and matplotlib (takes ~5–10 seconds)...</div>
+    
+    <!-- Top Console Output -->
+    <div id="terminal-box">
+        <script type="py" config='{"packages":["pandas","matplotlib"],"files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv","./main.py":"./main.py"}}' terminal worker>
+import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+from pyscript import display, window
+
+# Hide loading banner once Python starts
+window.document.getElementById("status").style.display = "none"
+
+# Redirect plt.show() so charts appear below the green bar
+def browser_show():
+    fig = plt.gcf()
+    display(fig, target="charts-section")
+    plt.close(fig)
+
+plt.show = browser_show
+
+# Run your main.py script
+with open("main.py", "r") as f:
+    exec(f.read())
+        </script>
+    </div>
+
+    <!-- Mint Green Divider Bar -->
+    <div class="divider-bar">
+        <div class="divider-handle"></div>
+    </div>
+
+    <!-- Bottom Charts Output -->
+    <div id="charts-section"></div>
+</body>
+</html>
