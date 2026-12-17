@@ -6,9 +6,27 @@
   <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
   <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
-    #output { white-space: pre-wrap; background: #f6f8fa; padding: 1rem; border-radius: 8px; }
-    #plots img { max-width: 100%; margin-top: 1rem; }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    #output {
+      white-space: pre-wrap;
+      background: #f6f8fa;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: monospace;
+      overflow-x: auto;
+    }
+    #plots img {
+      max-width: 100%;
+      margin-top: 1.5rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -18,6 +36,9 @@
   <div id="plots"></div>
 
   <script type="py" config='{"packages":["pandas","matplotlib"], "files":{"./rotten_tomatoes_movies.csv":"./rotten_tomatoes_movies.csv"}}'>
+    import warnings
+    warnings.filterwarnings("ignore", category=DeprecationWarning)
+
     import pandas as pd
     import matplotlib.pyplot as plt
     from pyscript import display
@@ -29,34 +50,67 @@
     def log(text=""):
         output_lines.append(str(text))
 
+    # Part 2: Setting up the program
     movieData = pd.read_csv('./rotten_tomatoes_movies.csv')
     favMovie = "The Wild Robot"
     log("My favorite movie is " + favMovie)
 
+    # Part 4: Filter data
     log("\nThe data for my favorite movie is:\n")
-    favMovieData = movieData.loc[movieData["movie_title"] == favMovie]
+    favMovieBooleanList = movieData["movie_title"] == favMovie
+    favMovieData = movieData.loc[favMovieBooleanList]
     log(favMovieData)
 
-    recentAnimationData = movieData.loc[
-        (movieData["genres"].str.contains("Animation")) & (movieData["year_released"] > 2015)
-    ]
+    log("\n\n")
+
+    # Extension 2: Filtering by both Animation genre and release year after 2015
+    recentAnimationBooleanList = (movieData["genres"].str.contains("Animation")) & (movieData["year_released"] > 2015)
+    recentAnimationData = movieData.loc[recentAnimationBooleanList]
+
     numOfMovies = recentAnimationData.shape[0]
-    log(f"\nWe will be comparing {favMovie} to other movies under the genre Animation released after 2015.")
-    log(f"There are {numOfMovies} movies under the category Animation released after 2015.\n")
 
+    log("We will be comparing " + favMovie +
+        " to other movies under the genre Animation released after 2015 in the data set.\n")
+    log("There are " + str(numOfMovies) + " movies under the category Animation released after 2015.")
+    log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+
+    # Part 5: Describe data
+    # min
     min_val = recentAnimationData["audience_rating"].min()
-    max_val = recentAnimationData["audience_rating"].max()
-    mean_val = recentAnimationData["audience_rating"].mean()
-    median_val = recentAnimationData["audience_rating"].median()
+    log("The min audience rating of the data set is: " + str(min_val))
+    log(favMovie + " is rated " + str(98 - min_val) + " points higher than the lowest rated movie.\n")
 
-    log(f"The min audience rating is: {min_val} ({favMovie} is {98 - min_val} points higher)")
-    log(f"The max audience rating is: {max_val} ({favMovie} is {max_val - 98} points lower)")
-    log(f"The mean audience rating is: {mean_val:.2f}")
-    log(f"The median audience rating is: {median_val}")
+    # max
+    max_val = recentAnimationData["audience_rating"].max()
+    log("The max audience rating of the data set is: " + str(max_val))
+    log(favMovie + " is rated " + str(max_val - 98) + " points lower than the highest rated movie.\n")
+
+    # mean
+    mean_val = recentAnimationData["audience_rating"].mean()
+    log("The mean audience rating of the data set is: " + str(mean_val))
+    log(favMovie + " is higher than the mean movie rating.\n")
+
+    # median
+    median_val = recentAnimationData["audience_rating"].median()
+    log("The median audience rating of the data set is: " + str(median_val))
+    log(favMovie + " is higher than the median movie rating.")
+    log("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+
+    # Part 6: Interpretations
+    log("According to the histogram, most modern animation movies released after 2015 cluster toward the upper half of audience ratings, showing generally positive audience reception.\n")
+    log("According to the scatter plot, there is a clear positive correlation between audience and critic ratings for animation movies released after 2015, meaning that highly rated movies by one group tend to be highly rated by the other. My favorite movie sits near the top-right corner, following the positive trend with both high critic and audience ratings.")
+
+    # Extension 3
+    log("\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
+    log("Data for 3 favorite movies in the spreadsheet (for Dear Data visualization):\n")
+    threeMoviesBooleanList = movieData["movie_title"].isin(["Coco", "Inside Out", "Toy Story"])
+    threeMoviesData = movieData.loc[threeMoviesBooleanList]
+    log(threeMoviesData[["movie_title", "year_released", "genres", "critic_rating", "audience_rating"]])
+    log("\nThank you for reading through my data analysis!")
 
     display("\n".join(output_lines), target="output", append=False)
 
-    # Histogram
+    # Create histogram
     fig1, ax1 = plt.subplots()
     ax1.hist(recentAnimationData["audience_rating"], range=(0, 100), bins=20)
     ax1.grid(True)
@@ -65,7 +119,7 @@
     ax1.set_ylabel("Frequency")
     display(fig1, target="plots")
 
-    # Scatter plot
+    # Create scatterplot
     fig2, ax2 = plt.subplots()
     ax2.scatter(recentAnimationData["audience_rating"], recentAnimationData["critic_rating"], label="Animation Movies (After 2015)")
     ax2.scatter(data=favMovieData, x="audience_rating", y="critic_rating", label=favMovie)
