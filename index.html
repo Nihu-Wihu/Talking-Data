@@ -2,71 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Talking Data: Comparing Favorites</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
-      font-family: "Courier New", Courier, monospace;
-      background-color: #ffffff;
-      color: #222222;
-      display: flex;
-      flex-direction: column;
+      margin: 0;
       min-height: 100vh;
+      background-color: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      font-family: "Courier New", Courier, monospace;
+      color: #222222;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background-color: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
     }
     #console-box {
-      padding: 20px 24px;
+      padding: 24px;
       white-space: pre-wrap;
       line-height: 1.5;
       font-size: 14px;
+      cursor: text;
     }
     #in {
       width: 100%;
       border: none;
       outline: none;
       font: inherit;
-      color: #16a34a;
+      color: #0969da;
       background: transparent;
-      margin-top: 6px;
+      margin-top: 8px;
     }
     .divider-bar {
       width: 100%;
-      height: 8px;
+      height: 6px;
       background-color: #7ad7a1;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      padding-right: 12%;
-    }
-    .divider-handle {
-      width: 140px;
-      height: 4px;
-      background-color: #4f5d55;
-      border-radius: 2px;
     }
     #charts-section {
       padding: 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 32px;
+      gap: 28px;
+      background-color: #ffffff;
     }
     canvas {
       max-width: 100%;
-      background: #ffffff;
+      height: auto;
     }
   </style>
 </head>
 <body>
-  <div id="console-box">
-    <div id="log"></div>
-    <input id="in" placeholder="Press Enter to continue..." autofocus />
+  <div class="container">
+    <div id="console-box">
+      <div id="log"></div>
+      <input id="in" placeholder="Click here and press Enter to continue..." autofocus />
+    </div>
+    <div class="divider-bar"></div>
+    <div id="charts-section"></div>
   </div>
-
-  <div class="divider-bar">
-    <div class="divider-handle"></div>
-  </div>
-
-  <div id="charts-section"></div>
 
   <script>
     const log = document.getElementById("log");
@@ -79,22 +82,28 @@
     let favMovieData = [];
     let recentAnimation = [];
 
+    // Keep focus on the input when clicking anywhere in the text box
+    document.getElementById("console-box").addEventListener("click", () => {
+      if (document.body.contains(input)) input.focus();
+    });
+
     function say(text = "") {
       log.textContent += text + "\n";
     }
 
-    // Parse CSV rows cleanly (handles commas inside quotes)
     function parseCSV(text) {
       const lines = text.trim().split(/\r?\n/);
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
-        const match = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
         const cols = [];
-        let cur = "", inQuotes = false;
+        let cur = "";
+        let inQuotes = false;
         for (const ch of lines[i]) {
           if (ch === '"') inQuotes = !inQuotes;
-          else if (ch === ',' && !inQuotes) { cols.push(cur); cur = ""; }
-          else cur += ch;
+          else if (ch === "," && !inQuotes) {
+            cols.push(cur);
+            cur = "";
+          } else cur += ch;
         }
         cols.push(cur);
         if (cols.length >= 5) {
@@ -131,7 +140,6 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Gridlines & axes
       ctx.strokeStyle = "#d1d5db";
       ctx.lineWidth = 1;
       ctx.font = "12px sans-serif";
@@ -157,7 +165,6 @@
         ctx.fillText(x, px, pad.top + h + 20);
       }
 
-      // Bars
       const barW = w / 20;
       ctx.fillStyle = "#1f77b4";
       bins.forEach((count, i) => {
@@ -165,11 +172,9 @@
         ctx.fillRect(pad.left + i * barW, pad.top + h - barH, barW - 1, barH);
       });
 
-      // Border
       ctx.strokeStyle = "#222222";
       ctx.strokeRect(pad.left, pad.top, w, h);
 
-      // Titles
       ctx.font = "bold 14px sans-serif";
       ctx.fillText("Distribution of Audience Ratings for Animation Movies (After 2015)", canvas.width / 2, 24);
       ctx.font = "13px sans-serif";
@@ -197,7 +202,6 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Grid & ticks
       ctx.strokeStyle = "#d1d5db";
       ctx.lineWidth = 1;
       ctx.font = "12px sans-serif";
@@ -221,7 +225,6 @@
         ctx.fillText(v, px, pad.top + h + 20);
       }
 
-      // Blue dots
       ctx.fillStyle = "#1f77b4";
       movies.forEach(m => {
         const px = pad.left + (m.audience_rating / 100) * w;
@@ -231,7 +234,6 @@
         ctx.fill();
       });
 
-      // Orange dots (favorite movie if in dataset)
       ctx.fillStyle = "#ff7f0e";
       favs.forEach(m => {
         const px = pad.left + (m.audience_rating / 100) * w;
@@ -241,11 +243,9 @@
         ctx.fill();
       });
 
-      // Border
       ctx.strokeStyle = "#222222";
       ctx.strokeRect(pad.left, pad.top, w, h);
 
-      // Legend box (top left)
       ctx.fillStyle = "rgba(255,255,255,0.92)";
       ctx.strokeStyle = "#cccccc";
       ctx.fillRect(pad.left + 10, pad.top + 10, 235, 48);
@@ -262,7 +262,6 @@
       ctx.fillText("Animation Movies (After 2015)", pad.left + 36, pad.top + 30);
       ctx.fillText(favMovie, pad.left + 36, pad.top + 48);
 
-      // Titles
       ctx.textAlign = "center";
       ctx.font = "bold 14px sans-serif";
       ctx.fillText("Correlation: Critic vs. Audience Ratings (Animation After 2015)", canvas.width / 2, 24);
@@ -278,9 +277,11 @@
       charts.appendChild(canvas);
     }
 
-    // Load CSV and run Part 2 - Part 4
     fetch("./rotten_tomatoes_movies.csv")
-      .then(res => res.text())
+      .then(res => {
+        if (!res.ok) throw new Error("Could not find rotten_tomatoes_movies.csv");
+        return res.text();
+      })
       .then(text => {
         allMovies = parseCSV(text);
         favMovieData = allMovies.filter(m => m.movie_title === favMovie);
@@ -297,6 +298,9 @@
         say("There are " + recentAnimation.length + " movies under the category Animation released after 2015.");
         say("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
         say("Press enter to see more information about how " + favMovie + " compares to other movies in this genre.");
+      })
+      .catch(err => {
+        say("Error: " + err.message);
       });
 
     input.addEventListener("keydown", (e) => {
@@ -307,7 +311,3 @@
         const ratings = recentAnimation.map(m => m.audience_rating).sort((a, b) => a - b);
         const min = ratings[0];
         const max = ratings[ratings.length - 1];
-        const mean = ratings.reduce((s, v) => s + v, 0) / ratings.length;
-        const mid = Math.floor(ratings.length / 2);
-        const median = ratings.length % 2 ? ratings[mid] : (ratings[mid - 1] + ratings[mid]) / 2;
-
